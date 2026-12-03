@@ -14,12 +14,27 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.deepudinesh.tusmindspace.MainActivity
 import com.deepudinesh.tusmindspace.R
+import com.deepudinesh.tusmindspace.data.TUSMindSpaceDatabase
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class ReminderReceiver : BroadcastReceiver() {
 
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
-            if (ReminderScheduler.isEnabled(context)) ReminderScheduler.schedule(context)
+            val reminderDao = TUSMindSpaceDatabase.getDatabase(context).reminderDao()
+            val pendingResult = goAsync()
+            CoroutineScope(Dispatchers.IO).launch {
+                try {
+                    val reminder = reminderDao.get()
+                    if (reminder != null && reminder.enabled) {
+                        ReminderScheduler.schedule(context, reminder.hour, reminder.minute)
+                    }
+                } finally {
+                    pendingResult.finish()
+                }
+            }
             return
         }
         showNotification(context)

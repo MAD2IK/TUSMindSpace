@@ -6,8 +6,8 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 
 @Database(
-    entities = [Quote::class, MeditationSession::class, CheckIn::class, JournalEntry::class, CampusEvent::class, CampusService::class, Profile::class],
-    version = 8,
+    entities = [Quote::class, MeditationSession::class, CheckIn::class, JournalEntry::class, CampusEvent::class, CampusService::class, Profile::class, AppState::class, Reminder::class],
+    version = 9,
     exportSchema = false
 )
 abstract class TUSMindSpaceDatabase : RoomDatabase() {
@@ -18,6 +18,8 @@ abstract class TUSMindSpaceDatabase : RoomDatabase() {
     abstract fun campusEventDao(): CampusEventDao
     abstract fun campusServiceDao(): CampusServiceDao
     abstract fun profileDao(): ProfileDao
+    abstract fun appStateDao(): AppStateDao
+    abstract fun reminderDao(): ReminderDao
     companion object {
         @Volatile
         private var Instance: TUSMindSpaceDatabase? = null

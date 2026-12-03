@@ -7,10 +7,8 @@ import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
 import com.deepudinesh.tusmindspace.components.TutorialPage
 import com.deepudinesh.tusmindspace.components.TutorialPager
-import com.deepudinesh.tusmindspace.data.ProfilePrefs
 
 private val appPages = listOf(
     TutorialPage(Icons.Filled.SelfImprovement, "Welcome to TUS MindSpace", "A quiet space to check in with yourself, breathe and reflect."),
@@ -22,9 +20,7 @@ private val appPages = listOf(
 
 @Composable
 fun TutorialScreen(onFinish: () -> Unit) {
-    val context = LocalContext.current
     TutorialPager(pages = appPages, finishLabel = "Get started") {
-        ProfilePrefs.setTutorialSeen(context)
         onFinish()
     }
 }

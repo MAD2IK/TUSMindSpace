@@ -31,10 +31,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.currentBackStackEntryAsState
-import com.deepudinesh.tusmindspace.data.ProfilePrefs
 import com.deepudinesh.tusmindspace.screens.LoginScreen
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -59,26 +58,33 @@ import com.deepudinesh.tusmindspace.screens.ResourcesScreen
 import com.deepudinesh.tusmindspace.screens.SessionTimerScreen
 import com.deepudinesh.tusmindspace.screens.TutorialScreen
 import com.deepudinesh.tusmindspace.ui.theme.AppTheme
+import com.deepudinesh.tusmindspace.viewmodels.AppStateViewModel
 import com.deepudinesh.tusmindspace.viewmodels.HomeViewModel
 import org.osmdroid.config.Configuration
+import java.io.File
 
 class MainActivity : ComponentActivity() {
     @RequiresApi(Build.VERSION_CODES.O)
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        Configuration.getInstance().load(this, getSharedPreferences("osmdroid", MODE_PRIVATE))
-        Configuration.getInstance().userAgentValue = packageName
+        Configuration.getInstance().apply {
+            userAgentValue = packageName
+            osmdroidBasePath = File(filesDir, "osmdroid")
+            osmdroidTileCache = File(cacheDir, "osmdroid")
+        }
 
         setContent {
             AppTheme {
                 Surface {
                     val navController = rememberNavController()
-                    val context = LocalContext.current
+                    val appStateViewModel: AppStateViewModel = viewModel()
+                    val appState by appStateViewModel.appState.collectAsStateWithLifecycle()
+                    val loadedState = appState ?: return@Surface
                     val startRoute = remember {
                         when {
-                            !ProfilePrefs.tutorialSeen(context) -> "Tutorial"
-                            !(ProfilePrefs.isSignedIn(context) && AuthManager.isSignedIn()) -> "Login"
+                            !loadedState.tutorialSeen -> "Tutorial"
+                            !(loadedState.signedIn && AuthManager.isSignedIn()) -> "Login"
                             else -> "Home"
                         }
                     }
@@ -144,6 +150,7 @@ class MainActivity : ComponentActivity() {
                                 composable("Tutorial") {
                                     ReadableWidth {
                                         TutorialScreen(onFinish = {
+                                            appStateViewModel.setTutorialSeen()
                                             navController.navigate("Login") {
                                                 popUpTo("Tutorial") { inclusive = true }
                                             }
@@ -153,6 +160,7 @@ class MainActivity : ComponentActivity() {
                                 composable("Login") {
                                     ReadableWidth {
                                         LoginScreen(onContinue = {
+                                            appStateViewModel.setSignedIn()
                                             navController.navigate("Home") {
                                                 popUpTo("Login") { inclusive = true }
                                             }
@@ -214,18 +222,12 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
                                 composable("Journal") {
-                                    var introSeen by remember {
-                                        mutableStateOf(
-                                            ProfilePrefs.journalIntroSeen(
-                                                context
-                                            )
-                                        )
-                                    }
+                                    val journalState by appStateViewModel.appState.collectAsStateWithLifecycle()
                                     ReadableWidth {
-                                        if (introSeen) {
+                                        if (journalState?.journalIntroSeen == true) {
                                             JournalScreen(onHistory = { navController.navigate("JournalHistory") })
                                         } else {
-                                            JournalIntroScreen(onFinish = { introSeen = true })
+                                            JournalIntroScreen(onFinish = { appStateViewModel.setJournalIntroSeen() })
                                         }
                                     }
                                 }

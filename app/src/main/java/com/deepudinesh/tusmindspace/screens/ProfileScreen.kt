@@ -34,17 +34,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.deepudinesh.tusmindspace.components.ReminderDialog
 import com.deepudinesh.tusmindspace.components.ResourcesRow
 import com.deepudinesh.tusmindspace.components.SolidCircleWithImageVectorIcon
 import com.deepudinesh.tusmindspace.data.AuthManager
 import com.deepudinesh.tusmindspace.notifications.ReminderReceiver
-import com.deepudinesh.tusmindspace.notifications.ReminderScheduler
 import com.deepudinesh.tusmindspace.viewmodels.ProfileViewModel
+import com.deepudinesh.tusmindspace.viewmodels.ReminderViewModel
 
 @Composable
-fun ProfileScreen(onBack: () -> Unit, profileViewModel: ProfileViewModel = viewModel()) {
+fun ProfileScreen(
+    onBack: () -> Unit,
+    profileViewModel: ProfileViewModel = viewModel(),
+    reminderViewModel: ReminderViewModel = viewModel()
+) {
     val context = LocalContext.current
 
     var name by rememberSaveable { mutableStateOf("") }
@@ -63,9 +68,7 @@ fun ProfileScreen(onBack: () -> Unit, profileViewModel: ProfileViewModel = viewM
         }
     }
 
-    var reminderOn by rememberSaveable { mutableStateOf(ReminderScheduler.isEnabled(context)) }
-    var reminderHour by rememberSaveable { mutableStateOf(ReminderScheduler.hour(context)) }
-    var reminderMinute by rememberSaveable { mutableStateOf(ReminderScheduler.minute(context)) }
+    val reminder by reminderViewModel.reminder.collectAsStateWithLifecycle()
     var showReminder by rememberSaveable { mutableStateOf(false) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
@@ -74,19 +77,16 @@ fun ProfileScreen(onBack: () -> Unit, profileViewModel: ProfileViewModel = viewM
 
     if (showReminder) {
         ReminderDialog(
-            enabled = reminderOn,
-            hour = reminderHour,
-            minute = reminderMinute,
+            enabled = reminder.enabled,
+            hour = reminder.hour,
+            minute = reminder.minute,
             onSave = { on, hour, minute ->
-                ReminderScheduler.save(context, on, hour, minute)
+                reminderViewModel.save(on, hour, minute)
                 if (on) context.sendBroadcast(Intent(context, ReminderReceiver::class.java))  //immediate reminder trigger
 
                 if (on && Build.VERSION.SDK_INT >= 33) {
                     permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
-                reminderOn = on
-                reminderHour = hour
-                reminderMinute = minute
                 showReminder = false
             },
             onDismiss = { showReminder = false }
@@ -170,7 +170,7 @@ fun ProfileScreen(onBack: () -> Unit, profileViewModel: ProfileViewModel = viewM
         ResourcesRow(
             icon = Icons.Filled.Notifications,
             title = "Daily reminder",
-            subtitle = if (reminderOn) "On · %02d:%02d".format(reminderHour, reminderMinute) else "Off",
+            subtitle = if (reminder.enabled) "On · %02d:%02d".format(reminder.hour, reminder.minute) else "Off",
             onClick = { showReminder = true }
         )
     }

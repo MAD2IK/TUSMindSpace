@@ -6,10 +6,8 @@ import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
 import com.deepudinesh.tusmindspace.components.TutorialPage
 import com.deepudinesh.tusmindspace.components.TutorialPager
-import com.deepudinesh.tusmindspace.data.ProfilePrefs
 
 private val journalPages = listOf(
     TutorialPage(Icons.Filled.Edit, "Your journal", "Journalling helps you notice patterns in how you feel. A few lines a day is plenty."),
@@ -20,9 +18,7 @@ private val journalPages = listOf(
 
 @Composable
 fun JournalIntroScreen(onFinish: () -> Unit) {
-    val context = LocalContext.current
     TutorialPager(pages = journalPages, finishLabel = "Start writing") {
-        ProfilePrefs.setJournalIntroSeen(context)
         onFinish()
     }
 }
