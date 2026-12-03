@@ -1,6 +1,7 @@
 package com.deepudinesh.tusmindspace.screens
 
 import android.Manifest
+import android.content.Intent
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -24,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -32,21 +34,34 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.deepudinesh.tusmindspace.components.ReminderDialog
 import com.deepudinesh.tusmindspace.components.ResourcesRow
 import com.deepudinesh.tusmindspace.components.SolidCircleWithImageVectorIcon
 import com.deepudinesh.tusmindspace.data.AuthManager
-import com.deepudinesh.tusmindspace.data.ProfilePrefs
+import com.deepudinesh.tusmindspace.notifications.ReminderReceiver
 import com.deepudinesh.tusmindspace.notifications.ReminderScheduler
+import com.deepudinesh.tusmindspace.viewmodels.ProfileViewModel
 
 @Composable
-fun ProfileScreen(onBack: () -> Unit) {
+fun ProfileScreen(onBack: () -> Unit, profileViewModel: ProfileViewModel = viewModel()) {
     val context = LocalContext.current
 
-    var name by rememberSaveable { mutableStateOf(ProfilePrefs.name(context)) }
-    var course by rememberSaveable { mutableStateOf(ProfilePrefs.course(context)) }
-    var year by rememberSaveable { mutableStateOf(ProfilePrefs.year(context)) }
+    var name by rememberSaveable { mutableStateOf("") }
+    var course by rememberSaveable { mutableStateOf("") }
+    var year by rememberSaveable { mutableStateOf("") }
     var saved by rememberSaveable { mutableStateOf(false) }
+    var loaded by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        if (!loaded) {
+            val profile = profileViewModel.load()
+            name = profile.name
+            course = profile.course
+            year = profile.year
+            loaded = true
+        }
+    }
 
     var reminderOn by rememberSaveable { mutableStateOf(ReminderScheduler.isEnabled(context)) }
     var reminderHour by rememberSaveable { mutableStateOf(ReminderScheduler.hour(context)) }
@@ -64,6 +79,8 @@ fun ProfileScreen(onBack: () -> Unit) {
             minute = reminderMinute,
             onSave = { on, hour, minute ->
                 ReminderScheduler.save(context, on, hour, minute)
+                if (on) context.sendBroadcast(Intent(context, ReminderReceiver::class.java))  //immediate reminder trigger
+
                 if (on && Build.VERSION.SDK_INT >= 33) {
                     permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 }
@@ -115,6 +132,7 @@ fun ProfileScreen(onBack: () -> Unit) {
         OutlinedTextField(
             value = name,
             onValueChange = { name = it; saved = false },
+            enabled = loaded,
             label = { Text("Display name") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
@@ -122,6 +140,7 @@ fun ProfileScreen(onBack: () -> Unit) {
         OutlinedTextField(
             value = course,
             onValueChange = { course = it; saved = false },
+            enabled = loaded,
             label = { Text("Course") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
@@ -129,15 +148,17 @@ fun ProfileScreen(onBack: () -> Unit) {
         OutlinedTextField(
             value = year,
             onValueChange = { year = it; saved = false },
+            enabled = loaded,
             label = { Text("Year of study") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth()
         )
         Button(
             onClick = {
-                ProfilePrefs.save(context, name.trim(), course.trim(), year.trim())
+                profileViewModel.save(name.trim(), course.trim(), year.trim())
                 saved = true
             },
+            enabled = loaded,
             modifier = Modifier.fillMaxWidth()
         ) {
             Text(if (saved) "Saved" else "Save details")

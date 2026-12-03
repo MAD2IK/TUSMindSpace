@@ -29,14 +29,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.deepudinesh.tusmindspace.components.SolidCircleWithImageVectorIcon
 import com.deepudinesh.tusmindspace.data.ProfilePrefs
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.CircularProgressIndicator
 import com.deepudinesh.tusmindspace.data.AuthManager
+import com.deepudinesh.tusmindspace.viewmodels.ProfileViewModel
 
 @Composable
-fun LoginScreen(onContinue: () -> Unit) {
+fun LoginScreen(onContinue: () -> Unit, profileViewModel: ProfileViewModel = viewModel()) {
     val context = LocalContext.current
     var name by rememberSaveable { mutableStateOf("") }
     var accepted by rememberSaveable { mutableStateOf(false) }
@@ -94,11 +96,13 @@ fun LoginScreen(onContinue: () -> Unit) {
                 loading = true
                 error = null
                 AuthManager.signInAnonymously { success, message ->
-                    loading = false
                     if (success) {
-                        ProfilePrefs.signIn(context, name.trim())
-                        onContinue()
+                        profileViewModel.saveName(name.trim()) {
+                            ProfilePrefs.setSignedIn(context)
+                            onContinue()
+                        }
                     } else {
+                        loading = false
                         error = message ?: "Couldn't sign in. Check your connection."
                     }
                 }
