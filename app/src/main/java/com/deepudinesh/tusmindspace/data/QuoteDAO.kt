@@ -5,6 +5,7 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -17,6 +18,15 @@ interface QuoteDao {
 
     @Delete
     suspend fun delete(quote: Quote)
+
+    @Query("DELETE FROM quotes")
+    suspend fun deleteAll()
+
+    @Transaction
+    suspend fun replaceAll(quotes: List<Quote>) {
+        deleteAll()
+        insertAll(quotes)
+    }
 
     @Query("SELECT COUNT(*) FROM quotes")
     suspend fun count(): Int

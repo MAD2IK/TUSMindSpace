@@ -1,5 +1,6 @@
 package com.deepudinesh.tusmindspace.data
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -8,5 +9,7 @@ data class Quote(
     @PrimaryKey(autoGenerate = true)
     val id: Int = 0,
     val text: String,
-    val author: String
+    val author: String,
+    @ColumnInfo(defaultValue = "3")
+    val mood: Int = 3
 )
