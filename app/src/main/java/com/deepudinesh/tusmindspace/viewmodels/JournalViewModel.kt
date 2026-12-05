@@ -10,17 +10,9 @@ import com.deepudinesh.tusmindspace.data.TUSMindSpaceDatabase
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-
-private val defaultQuotes = listOf(
-    Quote(text = "You don't have to see the whole staircase, just take the first step.", author = "Martin Luther King Jr.", mood = 1),
-    Quote(text = "Breathe. You're going to be okay.", author = "Unknown", mood = 1),
-    Quote(text = "Be gentle with yourself. You're doing the best you can.", author = "Unknown", mood = 1),
-    Quote(text = "Almost everything will work again if you unplug it for a few minutes, including you.", author = "Anne Lamott", mood = 2),
-    Quote(text = "Rest is not idleness.", author = "John Lubbock", mood = 2),
-    Quote(text = "What you think, you become.", author = "Buddha", mood = 3),
-)
 
 class JournalViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -50,14 +42,15 @@ class JournalViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private val quoteDao = TUSMindSpaceDatabase.getDatabase(app).quoteDao()
+    private val checkInDao = TUSMindSpaceDatabase.getDatabase(app).checkInDao()
 
-    val quotes: StateFlow<List<Quote>> = quoteDao.getAllQuotes()
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+    val quotes: StateFlow<List<Quote>> = combine(quoteDao.getAllQuotes(), checkInDao.getAll()) { all, checkIns ->
+        val today = dayNumber(System.currentTimeMillis())
+        val mood = checkIns.firstOrNull { dayNumber(it.createdAt) == today }?.mood
+        all.filter { it.mood == mood }.ifEmpty { all }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     init {
-        viewModelScope.launch {
-            if (quoteDao.count() == 0) quoteDao.insertAll(defaultQuotes)
-        }
         QuoteRemote.fetch { remote ->
             if (remote.isNotEmpty()) viewModelScope.launch { quoteDao.replaceAll(remote) }
         }

@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.util.TimeZone
 
-private fun dayNumber(ms: Long) = (ms + TimeZone.getDefault().getOffset(ms)) / 86_400_000L
+internal fun dayNumber(ms: Long) = (ms + TimeZone.getDefault().getOffset(ms)) / 86_400_000L
 class HomeViewModel(app: Application) : AndroidViewModel(app) {
 
     private val db = TUSMindSpaceDatabase.getDatabase(app)
