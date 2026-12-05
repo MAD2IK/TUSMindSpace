@@ -2,25 +2,27 @@ package com.deepudinesh.tusmindspace.components
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -48,9 +50,8 @@ fun BreathingCircle(
     running: Boolean,
     modifier: Modifier = Modifier,
     pattern: BreathPattern = BreathPattern(),
-    introMs: Int = 4000
+    onPlay: (() -> Unit)? = null
 ) {
-    val intro = remember { Animatable(0f) }
     val reveal = remember { Animatable(0f) }
     val pulse = remember { Animatable(0f) }
     var label by remember { mutableStateOf("Inhale") }
@@ -61,7 +62,6 @@ fun BreathingCircle(
 
     LaunchedEffect(running) {
         if (!running) return@LaunchedEffect
-        intro.animateTo(1f, tween(introMs, easing = LinearEasing))
         reveal.animateTo(1f, tween(1000))
         while (true) {
             label = "Inhale"
@@ -78,27 +78,24 @@ fun BreathingCircle(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(32.dp)
     ) {
-        Canvas(Modifier.fillMaxWidth().aspectRatio(1f)) {
-            val stroke = 1.5.dp.toPx()
-            val outerR = size.minDimension / 2 - stroke
-            val innerR = outerR * 0.67f
-            val halo = (outerR - innerR) * 0.25f
-            val r = lerp(innerR, outerR - halo, pulse.value)
+        Box(Modifier.fillMaxWidth().aspectRatio(1f), contentAlignment = Alignment.Center) {
+            Canvas(Modifier.fillMaxSize()) {
+                val stroke = 1.5.dp.toPx()
+                val outerR = size.minDimension / 2 - stroke
+                val innerR = outerR * 0.67f
+                val halo = (outerR - innerR) * 0.25f
+                val r = lerp(innerR, outerR - halo, pulse.value)
 
-            drawCircle(colors.outlineVariant, outerR, style = Stroke(stroke))
-            drawCircle(colors.primary.copy(alpha = 0.12f), r + halo, alpha = reveal.value)
-            drawCircle(Brush.radialGradient(gradient, center, r), r, alpha = reveal.value)
-            drawCircle(colors.outline, innerR, style = Stroke(stroke))
-            drawArc(
-                color = colors.onSurface,
-                startAngle = -90f,
-                sweepAngle = 360f * intro.value,
-                useCenter = false,
-                topLeft = Offset(center.x - innerR, center.y - innerR),
-                size = Size(innerR * 2, innerR * 2),
-                style = Stroke(stroke, cap = StrokeCap.Round),
-                alpha = 1f - reveal.value
-            )
+                drawCircle(colors.outlineVariant, outerR, style = Stroke(stroke))
+                drawCircle(colors.primary.copy(alpha = 0.12f), r + halo, alpha = reveal.value)
+                drawCircle(Brush.radialGradient(gradient, center, r), r, alpha = reveal.value)
+                drawCircle(colors.outline, innerR, style = Stroke(stroke))
+            }
+            if (onPlay != null) {
+                FilledIconButton(onClick = onPlay, modifier = Modifier.size(72.dp)) {
+                    Icon(Icons.Default.PlayArrow, contentDescription = "Start meditation")
+                }
+            }
         }
 
         Column(horizontalAlignment = Alignment.CenterHorizontally) {

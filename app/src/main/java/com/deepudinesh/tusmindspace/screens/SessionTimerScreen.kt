@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -39,8 +40,10 @@ fun SessionTimerScreen(
 ) {
     val total = mins * 60
     var elapsed by rememberSaveable { mutableIntStateOf(0) }
+    var started by rememberSaveable { mutableStateOf(false) }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(started) {
+        if (!started) return@LaunchedEffect
         while (elapsed < total) {
             delay(1000)
             elapsed++
@@ -74,9 +77,10 @@ fun SessionTimerScreen(
         }
         Spacer(Modifier.weight(0.3f))
         BreathingCircle(
-            running = elapsed < total,
+            running = started && elapsed < total,
             modifier = Modifier.fillMaxWidth(0.85f),
-            pattern = breathPatterns[title] ?: BreathPattern()
+            pattern = breathPatterns[title] ?: BreathPattern(),
+            onPlay = if (started) null else { { started = true } }
         )
         Spacer(Modifier.weight(1f))
     }

@@ -34,21 +34,21 @@ fun MeditateScreen(
 
         SessionCard(
             title = "Energy",
-            subtitle = "3 min · Boost your energy and increase alertness through breath",
+            subtitle = "1 min · Boost your energy and increase alertness through breath",
             icon = Icons.Default.LocalFireDepartment,
-            onPlay = { onStart("Energy", 3) }
+            onPlay = { onStart("Energy", 1) }
         )
         SessionCard(
             title = "Creativity",
-            subtitle = "5 min · Clear your mind, improve focus and creativity",
+            subtitle = "3 min · Clear your mind, improve focus and creativity",
             icon = Icons.Default.Palette,
-            onPlay = { onStart("Creativity", 5) }
+            onPlay = { onStart("Creativity", 3) }
         )
         SessionCard(
             title = "Focus",
-            subtitle = "10 min · Clear your mind, relax your body, and improve your focus",
+            subtitle = "5 min · Clear your mind, relax your body, and improve your focus",
             icon = Icons.Default.CenterFocusStrong,
-            onPlay = { onStart("Focus", 10) }
+            onPlay = { onStart("Focus", 5) }
         )
 
         val history by viewModel.history.collectAsStateWithLifecycle()
