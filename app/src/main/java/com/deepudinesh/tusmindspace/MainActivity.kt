@@ -48,6 +48,7 @@ import com.deepudinesh.tusmindspace.screens.CheckInScreen
 import com.deepudinesh.tusmindspace.screens.CheckInDoneScreen
 import com.deepudinesh.tusmindspace.screens.ContactScreen
 import com.deepudinesh.tusmindspace.screens.HomeScreen
+import com.deepudinesh.tusmindspace.screens.JournalDoneScreen
 import com.deepudinesh.tusmindspace.screens.JournalEntryScreen
 import com.deepudinesh.tusmindspace.screens.JournalHistoryScreen
 import com.deepudinesh.tusmindspace.screens.JournalIntroScreen
@@ -233,11 +234,27 @@ class MainActivity : ComponentActivity() {
                                         if (journalState?.journalIntroSeen == true) {
                                             JournalScreen(
                                                 onHistory = { navController.navigate("JournalHistory") },
-                                                onSaved = { navController.navigate("JournalHistory") }
+                                                onSaved = { navController.navigate("JournalDone") }
                                             )
                                         } else {
                                             JournalIntroScreen(onFinish = { appStateViewModel.setJournalIntroSeen() })
                                         }
+                                    }
+                                }
+                                composable("JournalDone") {
+                                    ReadableWidth {
+                                        JournalDoneScreen(
+                                            onEntries = {
+                                                navController.navigate("JournalHistory") {
+                                                    popUpTo("JournalDone") { inclusive = true }
+                                                }
+                                            },
+                                            onMeditate = {
+                                                navController.popBackStack("Journal", inclusive = false)
+                                                navigateTo("Meditate")
+                                            },
+                                            onJournal = { navController.popBackStack() }
+                                        )
                                     }
                                 }
                                 composable("JournalHistory") {

@@ -44,6 +44,15 @@ fun JournalScreen(
 
     var writing by rememberSaveable { mutableStateOf(false) }
     var message by rememberSaveable { mutableStateOf("") }
+    var saved by rememberSaveable { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        if (saved) {
+            message = ""
+            writing = false
+            saved = false
+        }
+    }
 
     BackHandler(enabled = writing) { writing = false }
 
@@ -55,8 +64,7 @@ fun JournalScreen(
             onBack = { writing = false },
             onSave = {
                 viewModel.saveEntry(quote, message)
-                message = ""
-                writing = false
+                saved = true
                 onSaved()
             },
             onCancel = { message = ""; writing = false }
