@@ -193,8 +193,14 @@ class MainActivity : ComponentActivity() {
                                 composable("CheckInDone") {
                                     ReadableWidth {
                                         CheckInDoneScreen(
-                                            onJournal = { navigateTo("Journal") },
-                                            onMeditate = { navigateTo("Meditate") },
+                                            onJournal = {
+                                                navController.popBackStack("Home", inclusive = false)
+                                                navigateTo("Journal")
+                                            },
+                                            onMeditate = {
+                                                navController.popBackStack("Home", inclusive = false)
+                                                navigateTo("Meditate")
+                                            },
                                             onHome = { navController.popBackStack() }
                                         )
                                     }
@@ -225,7 +231,10 @@ class MainActivity : ComponentActivity() {
                                     val journalState by appStateViewModel.appState.collectAsStateWithLifecycle()
                                     ReadableWidth {
                                         if (journalState?.journalIntroSeen == true) {
-                                            JournalScreen(onHistory = { navController.navigate("JournalHistory") })
+                                            JournalScreen(
+                                                onHistory = { navController.navigate("JournalHistory") },
+                                                onSaved = { navController.navigate("JournalHistory") }
+                                            )
                                         } else {
                                             JournalIntroScreen(onFinish = { appStateViewModel.setJournalIntroSeen() })
                                         }

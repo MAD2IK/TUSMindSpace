@@ -35,6 +35,7 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 @Composable
 fun JournalScreen(
     onHistory: () -> Unit,
+    onSaved: () -> Unit,
     viewModel: JournalViewModel = viewModel()
 ) {
     val quotes by viewModel.quotes.collectAsStateWithLifecycle()
@@ -52,9 +53,12 @@ fun JournalScreen(
             message = message,
             onMessageChange = { message = it },
             onBack = { writing = false },
-            onSave = { viewModel.saveEntry(quote, message)
+            onSave = {
+                viewModel.saveEntry(quote, message)
                 message = ""
-                writing = false },
+                writing = false
+                onSaved()
+            },
             onCancel = { message = ""; writing = false }
         )
         return
